@@ -1,0 +1,15 @@
+name: probe
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: probe
+        run: |
+          UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+          for u in "http://www.cpta.com.cn/notice.html" "https://www.cpta.com.cn/notice.html" "https://r.jina.ai/http://www.cpta.com.cn/notice.html" "http://www.mohrss.gov.cn/" "https://www.mohrss.gov.cn/" "https://www.gov.cn/" "https://www.baidu.com/"; do
+            code=$(curl -sS -o /dev/null -w "%{http_code}" -m 15 -A "$UA" -H "Accept-Language: zh-CN,zh;q=0.9" -H "Referer: http://www.cpta.com.cn/" "$u" 2>/dev/null || echo ERR)
+            echo "PROBE $u -> $code"
+          done
+          echo "--- header test ---"
+          curl -sS -o /dev/null -w "with full headers -> %{http_code}\n" -m 15 -A "$UA" -H "Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" -H "Accept-Language: zh-CN,zh;q=0.9" -H "Referer: http://www.cpta.com.cn/notice.html" "http://www.cpta.com.cn/notice.html" || true

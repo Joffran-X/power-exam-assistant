@@ -20,7 +20,11 @@ jobs:
       - name: Install deps
         run: pip install requests beautifulsoup4
 
-      - name: Fetch notices
+      # 说明：GitHub 运行的机器在海外，访问中国人事考试网会被 405 拒绝，
+      # 所以这一步可能失败（已允许失败，不影响整体）。
+      # 真正可用的方式是：在你自己的电脑上运行 scripts/local_update.py
+      - name: Fetch notices (overseas runner may be blocked)
+        continue-on-error: true
         run: python scripts/fetch_notices.py
 
       - name: Commit if changed

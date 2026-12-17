@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>电力工程考证小秘书</title>
+<style>
+:root{
+  --primary:#2563EB; --primary-2:#3B82F6; --primary-bg:#EFF6FF;
+  --bg:#F3F5F9; --card:#fff; --text:#111827; --sub:#6B7280; --line:#E5E7EB;
+  --orange:#F59E0B; --orange-bg:#FFFBEB; --green:#10B981; --green-bg:#ECFDF5;
+  --red:#EF4444; --red-bg:#FEF2F2;
+  --radius:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  font-size:15px;line-height:1.5}
+body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+.app{max-width:480px;margin:0 auto;min-height:100vh;position:relative;background:var(--bg)}
+.topbar{position:sticky;top:0;z-index:20;height:48px;display:flex;align-items:center;
+  justify-content:center;background:rgba(255,255,255,.92);backdrop-filter:saturate(180%) blur(12px);
+  border-bottom:1px solid var(--line);font-weight:600;font-size:16px}
+.page{display:none;padding:14px 14px 8px}
+.page.active{display:block}
+.card{background:var(--card);border-radius:var(--radius);padding:14px;box-shadow:0 1px 2px rgba(16,24,40,.06);margin-bottom:12px}
+.card-title{font-size:14px;font-weight:600;margin:0 0 10px;display:flex;align-items:center;gap:6px}
+.card-title .more{margin-left:auto;font-size:12px;color:var(--sub);font-weight:400}
+.sub{color:var(--sub);font-size:12.5px}
+.chip{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;line-height:1.5;background:#F3F4F6;color:#4B5563}
+.chip.blue{background:var(--primary-bg);color:var(--primary)}
+.chip.green{background:var(--green-bg);color:#059669}
+.chip.orange{background:var(--orange-bg);color:#B45309}
+.chip.red{background:var(--red-bg);color:#DC2626}
+.hero{background:linear-gradient(135deg,#1E3A8A,#2563EB 55%,#3B82F6);color:#fff;border-radius:18px;
+  padding:16px 16px 14px;margin-bottom:12px;box-shadow:0 8px 20px rgba(37,99,235,.25)}
+.hero .d{font-size:12.5px;opacity:.85}
+.hero .big{font-size:19px;font-weight:700;margin:6px 0 2px}
+.hero .cd{font-size:13px;opacity:.95}
+.hero .cd b{font-size:22px;font-weight:800;margin:0 2px}
+.hero .row{display:flex;gap:8px;margin-top:12px}
+.hero .pill{flex:1;background:rgba(255,255,255,.16);border-radius:10px;padding:8px 10px;font-size:12px}
+.hero .pill b{display:block;font-size:17px;font-weight:700}
+.list-item{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #F1F3F5;cursor:pointer}
+.list-item:last-child{border-bottom:none;padding-bottom:0}
+.li-dot{width:40px;height:40px;border-radius:11px;background:var(--primary-bg);color:var(--primary);
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex:none}
+.li-main{flex:1;min-width:0}
+.li-title{font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li-desc{font-size:12px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li-right{text-align:right;flex:none}
+.li-num{font-weight:700;color:var(--primary);font-size:15px}
+.li-num.warn{color:var(--orange)}
+.li-num.muted{color:#9CA3AF;font-size:12px}
+.seg{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;margin-bottom:10px;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:none;border:1px solid var(--line);background:#fff;color:#374151;border-radius:999px;
+  padding:6px 14px;font-size:13px;cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+.search{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;
+  background:#fff;outline:none;margin-bottom:10px}
+.search:focus{border-color:var(--primary)}
+.tl{position:relative;padding-left:18px}
+.tl:before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:#E5E7EB}
+.tl-item{position:relative;padding:0 0 14px}
+.tl-item:last-child{padding-bottom:0}
+.tl-item:before{content:"";position:absolute;left:-16px;top:6px;width:8px;height:8px;border-radius:50%;
+  background:var(--primary);box-shadow:0 0 0 3px var(--primary-bg)}
+.tl-item.soon:before{background:var(--orange);box-shadow:0 0 0 3px var(--orange-bg)}
+.tl-row{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.tl-date{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+.tl-tag{font-size:11px;padding:1px 6px;border-radius:4px;background:#F3F4F6;color:#4B5563}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:13px;color:var(--sub);margin-bottom:6px}
+.field select,.field input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+  font-size:14px;background:#fff;outline:none;color:var(--text)}
+.field select:focus,.field input:focus{border-color:var(--primary)}
+.btn{width:100%;padding:12px;border:none;border-radius:12px;background:var(--primary);color:#fff;
+  font-size:15px;font-weight:600;cursor:pointer}
+.btn:active{opacity:.85}
+.btn.ghost{background:#fff;color:var(--primary);border:1px solid var(--primary)}
+.result{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:#fff}
+.result.ok{border-left:4px solid var(--green)}
+.result.wait{border-left:4px solid var(--orange)}
+.result.no{border-left:4px solid #D1D5DB}
+.result h4{margin:0 0 4px;font-size:14.5px;display:flex;align-items:center;gap:6px}
+.result p{margin:0;font-size:12.5px;color:var(--sub)}
+.sheet-mask{position:fixed;inset:0;background:rgba(17,24,39,.45);z-index:50;display:none;
+  align-items:flex-end;justify-content:center}
+.sheet-mask.show{display:flex}
+.sheet{width:100%;max-width:480px;max-height:86vh;overflow-y:auto;background:#fff;
+  border-radius:18px 18px 0 0;padding:8px 16px calc(20px + env(safe-area-inset-bottom));
+  animation:up .22s ease}
+@keyframes up{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.sheet .grab{width:38px;height:4px;border-radius:2px;background:#D1D5DB;margin:6px auto 12px}
+.sheet h3{margin:0 0 6px;font-size:17px}
+.kv{display:flex;gap:8px;font-size:13px;padding:7px 0;border-bottom:1px dashed #EEF0F3}
+.kv:last-child{border-bottom:none}
+.kv .k{color:var(--sub);flex:none;width:76px}
+.kv .v{flex:1}
+.course{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;
+  padding:10px;margin-bottom:8px;background:#fff}
+.course .cover{width:46px;height:46px;border-radius:10px;background:var(--primary-bg);color:var(--primary);
+  display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+.course .ct{flex:1;min-width:0}
+.course .ct .n{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.course .ct .p{font-size:12px;color:var(--sub);margin-top:2px}
+.course .go{flex:none;font-size:12.5px;color:#fff;background:var(--primary);border-radius:8px;padding:6px 10px;text-decoration:none}
+.ad-tag{font-size:10.5px;color:#B45309;background:var(--orange-bg);border-radius:4px;padding:1px 5px;margin-left:4px;vertical-align:middle}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,255,.96);
+  backdrop-filter:blur(12px);border-top:1px solid var(--line);
+  display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+.tabbar-inner{width:100%;max-width:480px;display:flex}
+.tab{flex:1;border:none;background:none;padding:7px 0 6px;display:flex;flex-direction:column;align-items:center;
+  gap:2px;color:#9CA3AF;font-size:11px;cursor:pointer}
+.tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tab.on{color:var(--primary);font-weight:600}
+.empty{text-align:center;padding:26px 10px;color:var(--sub);font-size:13px}
+.note{font-size:11.5px;color:#9CA3AF;line-height:1.6}
+.switch{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid #F1F3F5}
+.switch:last-child{border-bottom:none}
+.toggle{width:44px;height:26px;border-radius:999px;background:#D1D5DB;position:relative;transition:.2s;flex:none}
+.toggle.on{background:var(--primary)}
+.toggle:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.toggle.on:after{left:21px}
+.plan-step{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #F1F3F5}
+.plan-step:last-child{border-bottom:none}
+.plan-year{flex:none;width:52px;font-weight:700;color:var(--primary);font-size:12.5px;padding-top:2px}
+.plan-body{flex:1}
+.plan-body b{font-size:14px;display:block;margin-bottom:2px}
+.plan-body span{font-size:12.5px;color:var(--sub)}
+.hint{background:var(--primary-bg);border-radius:10px;padding:10px 12px;font-size:12.5px;color:#1E40AF;line-height:1.6}
+.hint b{font-weight:700}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar" id="topbar">电力工程考证小秘书</header>
+
+  <!-- ============ 首页 ============ -->
+  <section class="page active" id="page-home">
+    <div class="hero" id="hero"></div>
+    <div class="card">
+      <div class="card-title">我的关注 <span class="more" id="followCount"></span></div>
+      <div id="followList"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">近期节点 <span class="more">全部考试</span></div>
+      <div class="tl" id="timeline"></div>
+    </div>
+    <div class="card" id="noticeCard" style="display:none">
+      <div class="card-title">官网公告 <span class="more" id="noticeMeta"></span></div>
+      <div id="noticeList"></div>
+      <div class="note" style="margin-top:6px">同步自中国人事考试网 · 点击跳转官方原文</div>
+    </div>
+    <div class="hint" style="margin-bottom:12px">
+      <b>提醒说明：</b>首页倒计时以预计时间计算。正式时间以「中国人事考试网」及各省人事考试网公告为准，可在「我的」里把关注的节点导出到手机日历。
+    </div>
+  </section>
+
+  <!-- ============ 证库 ============ -->
+  <section class="page" id="page-exams">
+    <input class="search" id="searchBox" placeholder="搜索考试名称，如：建造师 / 造价 / 安全">
+    <div class="seg" id="catSeg"></div>
+    <div id="examList"></div>
+  </section>
+
+  <!-- ============ 测算 ============ -->
+  <section class="page" id="page-check">
+    <div class="card">
+      <div class="card-title">报考条件测算</div>
+      <div class="field">
+        <label>最高学历</label>
+        <select id="edu">
+          <option value="大专">大专</option>
+          <option value="本科" selected>本科</option>
+          <option value="硕士">硕士</option>
+          <option value="博士">博士</option>
+          <option value="中专">中专/高中</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>所学专业</label>
+        <select id="major">
+          <option value="related" selected>工程类 / 工程经济类（本专业或相近）</option>
+          <option value="other">其他专业</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>从事相关工作年限（年）</label>
+        <input id="years" type="number" min="0" max="40" value="10" inputmode="numeric">
+      </div>
+      <button class="btn" onclick="doCheck()">看看我能考什么</button>
+      <div class="note" style="margin-top:10px">工作年限按考试当年12月31日计算；全日制学历未毕业期间不计入。结果仅供参考，以当年官方报考条件为准。</div>
+    </div>
+    <div id="checkResult"></div>
+  </section>
+
+  <!-- ============ 规划 ============ -->
+  <section class="page" id="page-plan">
+    <div class="card">
+      <div class="card-title">选择你的方向</div>
+      <div class="seg" id="trackSeg"></div>
+      <div id="planBody"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">三年节奏建议</div>
+      <div id="planYears"></div>
+    </div>
+  </section>
+
+  <!-- ============ 我的 ============ -->
+  <section class="page" id="page-me">
+    <div class="card">
+      <div class="card-title">我的条件</div>
+      <div class="field" style="margin-bottom:10px">
+        <label>所在省份（报名时间按本省显示）</label>
+        <select id="provSelect" onchange="setProvince(this.value)"></select>
+      </div>
+      <div id="meCond"></div>
+      <button class="btn ghost" style="margin-top:10px" onclick="goTab('check')">去修改条件</button>
+    </div>
+    <div class="card">
+      <div class="card-title">提醒与导出</div>
+      <div class="switch">
+        <div><div style="font-size:14px">考前提醒</div><div class="sub">在报名/准考证/考试前提醒</div></div>
+        <div class="toggle on" id="remindToggle" onclick="toggleRemind()"></div>
+      </div>
+      <button class="btn" style="margin-top:12px" onclick="exportICS()">导出我的考试日历（.ics）</button>
+      <div class="note" style="margin-top:8px">导出后可用手机自带日历打开，导入后会在关键节点前提醒。该文件不依赖网络。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">官方入口</div>
+      <a href="https://www.cpta.com.cn" target="_blank" rel="noopener"
+         style="display:flex;align-items:center;gap:10px;padding:10px 0;color:inherit;text-decoration:none;border-bottom:1px solid #F1F3F5">
+        <div class="li-dot" style="width:36px;height:36px;font-size:11px">官网</div>
+        <div style="flex:1"><div style="font-size:14px;font-weight:600">中国人事考试网</div>
+        <div class="sub">报名、准考证、成绩、证书的官方唯一入口</div></div>
+        <div class="sub">前往 ›</div>
+      </a>
+      <div class="note" style="margin-top:8px">各省报名时间不同，请同时关注本省人事考试网。</div>
+    </div>
+    <div class="card">
+      <div class="card-title">数据与说明</div>
+      <div class="note">
+        <span id="dataVer"></span>
+        · 考试时间与报名窗口参考 2026 年度官方安排，2027 年度计划以人社部及各省公告为准；<br>
+        · 报考条件依据人社部发〔2022〕8号等文件整理，各地可能有差异；<br>
+        · 本工具不采集个人信息，所有设置仅保存在本机浏览器；<br>
+        · 「课程推荐」为推广位，链接可在代码 CONFIG.ads 中替换。
+      </div>
+    </div>
+  </section>
+
+  <!-- 详情弹层 -->
+  <div class="sheet-mask" id="mask" onclick="if(event.target===this)closeSheet()">
+    <div class="sheet" id="sheet"></div>
+  </div>
+</div>
+
+<nav class="tabbar">
+  <div class="tabbar-inner" id="tabbar">
+    <button class="tab on" data-tab="home">
+      <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>首页</button>
+    <button class="tab" data-tab="exams">
+      <svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>证库</button>
+    <button class="tab" data-tab="check">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>测算</button>
+    <button class="tab" data-tab="plan">
+      <svg viewBox="0 0 24 24"><path d="M3 17c3-1 4-6 7-7s5 3 8 2 3-5 3-5"/><path d="M3 21h18"/></svg>规划</button>
+    <button class="tab" data-tab="me">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>我的</button>
+  </div>
+</nav>
+
+<script>
+/* ================= 配置区（改这里即可） ================= */
+const CONFIG = {
+  year: 2027,
+  siteName: '电力工程考证小秘书',
+  // 课程推广位：把 url 换成你的推广链接即可，tag 会自动显示"推广"
+  ads: {
+    jza1: [
+      {n:'2027 一级建造师全科系统班', p:'¥680 起', url:'#', d:'直播+录播，含案例专项'},
+      {n:'一建《专业工程管理与实务》冲刺课', p:'¥299', url:'#', d:'机电/建筑方向'}
+    ],
+    jza2: [
+      {n:'2027 二级建造师轻学班', p:'¥399 起', url:'#', d:'适合零基础'}
+    ],
+    zja1: [
+      {n:'2027 一级造价工程师全程班', p:'¥780 起', url:'#', d:'计价+案例双强化'}
+    ],
+    zjaq: [
+      {n:'2027 中级注安 4 科通关班', p:'¥580 起', url:'#', d:'法规+管理+技术+实务'}
+    ],
+    jlgcs: [
+      {n:'监理工程师四科精讲', p:'¥520 起', url:'#', d:'合同+三控+案例'}
+    ],
+    zxgs: [
+      {n:'2027 咨询工程师（投资）2 科冲刺', p:'¥480 起', url:'#', d:'决策+实务，支持免二科'}
+    ],
+    zddq: [
+      {n:'注册电气工程师（发输变电）基础+专业', p:'¥1280 起', url:'#', d:'含历年真题'}
+    ],
+    xfgcs: [
+      {n:'一级消防工程师三科全程', p:'¥680 起', url:'#', d:'案例专项'}
+    ]
+  }
+};
+
+/* ================= 考试数据 ================= */
+/* yrs: 各学历所需工作年限；otherAdd: 其他专业需增加年限；special: 特殊说明 */
+const EXAMS = [
+  {
+    id:'zxgs', name:'咨询工程师（投资）', short:'咨询', cat:'咨询', tag:'水平评价类',
+    org:'人社部、发改委', fee:'客观题+主观题',
+    desc:'工程前期咨询的核心证书，可研、评估、投资决策都要签字',
+    yrs:{'大专':8,'本科':6,'硕士':3,'博士':2}, otherAdd:2,
+    majorNote:'工学、经济学、管理科学与工程类专业',
+    extra:'已取得工程技术类职业资格（如一建、监理）并从事工程咨询业务满8年，可免考两科。',
+    subjects:['宏观经济政策与发展规划','工程项目组织与管理','项目决策分析与评价','现代咨询方法与实务'],
+    cycle:'4年滚动', pass:'各科满分130分，78分合格',
+    events:[
+      {t:'报名', s:'2027-02-20', e:'2027-03-20', est:1},
+      {t:'准考证', s:'2027-04-05', est:1},
+      {t:'考试', s:'2027-04-10', e:'2027-04-11', est:1},
+      {t:'成绩', s:'2027-07-10', est:1}
+    ],
+    tip:'专业课《方法与实务》是案例主观题，考的是算，不是背。有施工管理经验的人反而占便宜。'
+  },
+  {
+    id:'jlgcs', name:'监理工程师', short:'监理', cat:'施工', tag:'准入类',
+    org:'人社部、住建部', fee:'4科',
+    desc:'工程监理岗位执业资格，和施工管理是同一套语言',
+    yrs:{'大专':6,'本科':4,'硕士':2,'博士':0}, otherAdd:0,
+    majorNote:'工程类相关专业',
+    extra:'部分试点地区要求本科及以上学历。',
+    subjects:['建设工程监理基本理论和相关法规','建设工程合同管理','建设工程目标控制','建设工程监理案例分析'],
+    cycle:'4年滚动', pass:'各科60%合格',
+    events:[
+      {t:'报名', s:'2027-03-15', e:'2027-03-25', est:1},
+      {t:'准考证', s:'2027-05-08', est:1},
+      {t:'考试', s:'2027-05-15', e:'2027-05-16', est:1},
+      {t:'成绩', s:'2027-08-10', est:1}
+    ],
+    tip:'三控（质量/进度/投资）和案例是分水岭。案例多考现场处置，有现场经验是优势。'
+  },
+  {
+    id:'jza2', name:'二级建造师', short:'二建', cat:'施工', tag:'准入类',
+    org:'人社部、住建部', fee:'3科',
+    desc:'施工项目经理入门证，部分省份有放宽条件',
+    yrs:{'中专':2,'大专':2,'本科':2,'硕士':2,'博士':2}, otherAdd:1,
+    majorNote:'工程类或工程经济类中专以上',
+    extra:'各省条件略有差异，部分省份对工作年限放宽。',
+    subjects:['建设工程法规及相关知识','建设工程施工管理','专业工程管理与实务（6个专业）'],
+    cycle:'2年滚动', pass:'各科60%合格',
+    events:[
+      {t:'报名', s:'2027-03-20', e:'2027-04-10', est:1},
+      {t:'准考证', s:'2027-05-22', est:1},
+      {t:'考试', s:'2027-05-29', e:'2027-05-30', est:1},
+      {t:'成绩', s:'2027-08-20', est:1}
+    ],
+    tip:'适合作为一建的热身。二建实务和一建实务有大量重叠，先拿二建再冲一建很划算。'
+  },
+  {
+    id:'jza1', name:'一级建造师', short:'一建', cat:'施工', tag:'准入类',
+    org:'人社部、住建部', fee:'4科',
+    desc:'施工企业项目经理必备，工程领域报考人数最多的证书',
+    yrs:{'大专':4,'本科':3,'硕士':2,'博士':1}, otherAdd:1,
+    majorNote:'工程类或工程经济类专业',
+    extra:'工作年限计算至考试当年12月31日；全日制学历未毕业期间不计入。',
+    subjects:['建设工程经济','建设工程法规及相关知识','建设工程项目管理','专业工程管理与实务（10个专业）'],
+    cycle:'2年滚动', pass:'各科60%合格',
+    events:[
+      {t:'报名', s:'2027-06-22', e:'2027-07-02', est:1},
+      {t:'准考证', s:'2027-09-05', est:1},
+      {t:'考试', s:'2027-09-11', e:'2027-09-12', est:1},
+      {t:'成绩', s:'2027-12-10', est:1}
+    ],
+    tip:'难在实务（案例占分高）。建议分两年：第一年经济+管理+法规，第二年主攻实务。'
+  },
+  {
+    id:'zja1', name:'一级造价工程师', short:'一造', cat:'造价', tag:'准入类',
+    org:'人社部、住建部', fee:'4科',
+    desc:'造价/商务方向核心证，和 EPC、结算争议高度相关',
+    yrs:{'大专':5,'本科':4,'硕士':2,'博士':0}, otherAdd:1,
+    majorNote:'工程造价、土木建筑、工学、管理学、经济学等（分专业细分要求）',
+    extra:'工程造价专科满4年；工程造价或通过评估的工程管理本科满3年，其他工学/管理/经济本科满4年。',
+    subjects:['建设工程造价管理','建设工程计价','建设工程技术与计量（4个专业）','建设工程造价案例分析（4个专业）'],
+    cycle:'4年滚动', pass:'各科60%合格',
+    events:[
+      {t:'报名', s:'2027-08-03', e:'2027-08-13', est:1},
+      {t:'准考证', s:'2027-10-09', est:1},
+      {t:'考试', s:'2027-10-16', e:'2027-10-17', est:1},
+      {t:'成绩', s:'2028-01-10', est:1}
+    ],
+    tip:'案例是硬骨头，靠平时积累。做过结算/变更的人理解起来快很多。'
+  },
+  {
+    id:'zjaq', name:'中级注册安全工程师', short:'注安', cat:'安全', tag:'准入类',
+    org:'人社部、应急管理部', fee:'4科',
+    desc:'安全管理岗位的通行证，安全总监/评价岗必备',
+    yrs:{'大专':6,'本科':4,'硕士':2,'博士':1}, otherAdd:1,
+    majorNote:'安全工程及相关专业；其他专业年限+1年',
+    extra:'具有高级工程师职称并从事安全生产业务满10年，可免考《安全生产管理》《安全生产技术基础》两科。',
+    subjects:['安全生产法律法规','安全生产管理','安全生产技术基础','安全生产专业实务（7个专业）'],
+    cycle:'4年滚动', pass:'各科60%合格',
+    events:[
+      {t:'报名', s:'2027-08-04', e:'2027-08-25', est:1},
+      {t:'准考证', s:'2027-10-16', est:1},
+      {t:'考试', s:'2027-10-23', e:'2027-10-24', est:1},
+      {t:'成绩', s:'2028-01-15', est:1}
+    ],
+    tip:'如果是高级工程师+安全生产业务满10年，直接免二科，只考法规+实务两科。'
+  },
+  {
+    id:'zddq', name:'注册电气工程师（发输变电）', short:'注电', cat:'设计', tag:'准入类',
+    org:'人社部、住建部', fee:'基础+专业',
+    desc:'勘察设计注册工程师，电力设计院体系的硬通货',
+    yrs:{'大专':1,'本科':0,'硕士':0,'博士':0}, otherAdd:1,
+    majorNote:'本专业或相近专业本科及以上；专科需从事电气设计满1年',
+    extra:'必须先通过基础考试（闭卷，数学+力学占约40%）。专业考试需基础合格并满足设计年限。考试成绩非滚动，须在同一年度通过全部科目。',
+    subjects:['基础考试：公共基础（数学/物理/化学/力学/电工电子等）','专业基础：电路/电磁场/模电数电/电气工程基础','专业考试：专业知识+专业案例（发输变电方向）'],
+    cycle:'非滚动（一年内通过）', pass:'基础240分满分，132分合格',
+    events:[
+      {t:'报名', s:'2027-08-13', e:'2027-09-01', est:1},
+      {t:'准考证', s:'2027-10-23', est:1},
+      {t:'考试', s:'2027-10-30', e:'2027-10-31', est:1},
+      {t:'成绩', s:'2028-01-20', est:1}
+    ],
+    tip:'这是长线牌，不建议作为第一张证。数学力学是最大门槛，基础考试大概率要两次。'
+  },
+  {
+    id:'xfgcs', name:'一级注册消防工程师', short:'消防', cat:'安全', tag:'准入类',
+    org:'人社部、应急管理部', fee:'3科',
+    desc:'消防安全管理方向，与电力工程交叉较少',
+    yrs:{'大专':6,'本科':4,'硕士':3,'博士':1}, otherAdd:1,
+    majorNote:'消防工程专业；相关专业年限+1年',
+    extra:'消防工程专业大专满6年、本科满4年、硕士满3年、博士满1年；相关专业相应+1年。',
+    subjects:['消防安全技术实务','消防安全技术综合能力','消防安全案例分析'],
+    cycle:'3年滚动', pass:'各科60%合格',
+    events:[
+      {t:'报名', s:'2027-08-20', e:'2027-09-10', est:1},
+      {t:'准考证', s:'2027-10-30', est:1},
+      {t:'考试', s:'2027-11-06', e:'2027-11-07', est:1},
+      {t:'成绩', s:'2028-02-10', est:1}
+    ],
+    tip:'如果你在电力工程，这张证优先级不高；除非想往消防安全管理方向转。'
+  }
+];
+
+/* ================= 规划路线 ================= */
+const TRACKS = [
+  {id:'sg', name:'施工管理线', desc:'从施工项目管理往 EPC / 总承包走',
+   route:['jza2','jza1','zjaq','zxgs'],
+   why:'施工出身最容易进阶的路线：先把一建拿稳，再用注安补安全责任岗的资质，最后用咨询工程师转商务端。'
+  },
+  {id:'za', name:'造价商务线', desc:'从技术转造价、商务、投资',
+   route:['zja1','zxgs'],
+   why:'造价+咨询是工程人转商务的经典组合。有了这两张证，可研、结算、投资决策都能接。'
+  },
+  {id:'sj', name:'设计咨询线', desc:'往设计院 / 咨询公司靠',
+   route:['zddq','zxgs'],
+   why:'注电是设计院的通行证，咨询工程师补商务能力。适合已经在设计或总承包体系里的人。'
+  },
+  {id:'dl', name:'电力工程线', desc:'电力施工人往 EPC / 总承包走',
+   route:['jza1','zxgs','zddq'],
+   why:'输电、变电领域做 EPC，最缺的就是懂施工又懂设计和商务的人。一建打底，咨询补商务，注电补设计语言。'
+  }
+];
+
+/* ================= 通用工具 ================= */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.prototype.slice.call(document.querySelectorAll(s));
+const today = new Date(); today.setHours(0,0,0,0);
+const DAY = 86400000;
+let state = loadState();
+
+function loadState() {
+  try { return JSON.parse(localStorage.getItem('gc_app_state') || '{}'); } catch(e){ return {}; }
+}
+function saveState() { localStorage.setItem('gc_app_state', JSON.stringify(state)); }
+
+function parseDate(s) { const p = s.split('-'); return new Date(+p[0], +p[1]-1, +p[2]); }
+function daysFromToday(s) {
+  const d = parseDate(s); d.setHours(0,0,0,0);
+  return Math.round((d - today) / DAY);
+}
+function fmtDate(s) { return s.slice(5).replace('-','/'); }
+function fmtFull(s) { return s.replace(/-/g, '.'); }
+
+const PROVINCES = ['北京','天津','河北','山西','内蒙古','辽宁','吉林','黑龙江','上海','江苏','浙江','安徽','福建','江西','山东','河南','湖北','湖南','广东','广西','海南','重庆','四川','贵州','云南','西藏','陕西','甘肃','青海','宁夏','新疆','兵团'];
+
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+/* 按已选省份返回该考试的节点（报名窗口按省覆盖） */
+function eventsOf(ex) {
+  const evs = (ex.events || []).map(function(e){ return Object.assign({}, e); });
+  const p = state.province;
+  if (p && ex.provinceReg && ex.provinceReg[p]) {
+    const pr = ex.provinceReg[p];
+    evs.forEach(function(ev){
+      if (ev.t === '报名') { ev.s = pr.s; ev.e = pr.e; ev.est = true; ev.prov = p; }
+    });
+  }
+  return evs;
+}
+
+/* 取一个考试的下一个节点（含区间进行中） */
+function nextEvent(exam) {
+  let list = eventsOf(exam);
+  for (let i=0;i<list.length;i++){
+    const ev = list[i];
+    const ds = daysFromToday(ev.s);
+    const de = ev.e ? daysFromToday(ev.e) : ds;
+    if (de >= 0) {
+      if (ds <= 0) return { ev:ev, days:0, ongoing:true };
+      return { ev:ev, days:ds, ongoing:false };
+    }
+  }
+  return null;
+}
+
+/* ================= 页面渲染 ================= */
+function heroRender() {
+  const all = [];
+  EXAMS.forEach(function(ex){
+    const ne = nextEvent(ex);
+    if (ne) all.push({name:ex.name, ev:ne.ev, days:ne.days, est:ne.ev.est, ongoing:ne.ongoing});
+  });
+  all.sort(function(a,b){ return a.days - b.days; });
+  const next = all[0];
+  const dstr = (today.getMonth()+1) + '月' + today.getDate() + '日';
+  let html = '<div class="d">' + dstr + ' · 距下一个节点</div>';
+  if (next) {
+    html += '<div class="big">' + next.name + ' · ' + next.ev.t + '</div>';
+    if (next.ongoing) {
+      html += '<div class="cd"><b>正在进行中</b>' + (next.est ? ' <span style="opacity:.75;font-size:11px">（预计）</span>' : '') + '</div>';
+    } else {
+      html += '<div class="cd">还有 <b>' + next.days + '</b> 天' + (next.est ? ' <span style="opacity:.75;font-size:11px">（预计）</span>' : '') + '</div>';
+    }
+  } else {
+    html += '<div class="big">暂无近期节点</div>';
+  }
+  if (state.province) {
+    html += '<div class="d" style="margin-top:6px">已按 「' + state.province + '」 显示报名窗口（部分考试暂无省级数据，显示全国参考）</div>';
+  }
+  html += '<div class="row">';
+  const followed = (state.follow && state.follow.length) ? state.follow : [];
+  html += '<div class="pill"><b>' + followed.length + '</b>已关注考试</div>';
+  html += '<div class="pill"><b>' + EXAMS.length + '</b>收录考试</div>';
+  html += '<div class="pill"><b>' + CONFIG.year + '</b>考季</div>';
+  html += '</div>';
+  $('#hero').innerHTML = html;
+}
+
+function followRender() {
+  const ids = state.follow || [];
+  const box = $('#followList');
+  $('#followCount').textContent = ids.length ? ids.length + ' 项' : '';
+  if (!ids.length) {
+    box.innerHTML = '<div class="empty">还没有关注考试<br><span style="font-size:12px">去「证库」挑几个常考的关注</span></div>';
+    return;
+  }
+  let html = '';
+  ids.forEach(function(id){
+    const ex = EXAMS.find(function(e){return e.id===id;});
+    if (!ex) return;
+    const ne = nextEvent(ex);
+    const days = ne ? ne.days : null;
+    html += '<div class="list-item" onclick="openExam(\'' + ex.id + '\')">' +
+      '<div class="li-dot">' + ex.short + '</div>' +
+      '<div class="li-main"><div class="li-title">' + ex.name + '</div>' +
+      '<div class="li-desc">' + (ne ? ne.ev.t + ' · ' + fmtDate(ne.ev.s) + '（预计）' : '暂无节点') + '</div></div>' +
+      '<div class="li-right"><div class="li-num ' + (days!==null && days<=30 ? 'warn' : '') + '">' +
+      (days===null ? '—' : (days===0 ? '进行中' : days + '天')) + '</div></div></div>';
+  });
+  box.innerHTML = html;
+}
+
+function timelineRender() {
+  const all = [];
+  EXAMS.forEach(function(ex){
+    eventsOf(ex).forEach(function(ev){
+      all.push({ex:ex, ev:ev, days:daysFromToday(ev.s)});
+    });
+  });
+  all.sort(function(a,b){ return a.days - b.days; });
+  const upcoming = all.filter(function(x){ return x.days >= 0; }).slice(0, 10);
+  if (!upcoming.length) { $('#timeline').innerHTML = '<div class="empty">暂无后续节点</div>'; return; }
+  let html = '';
+  upcoming.forEach(function(x){
+    html += '<div class="tl-item ' + (x.days<=30?'soon':'') + '" onclick="openExam(\'' + x.ex.id + '\')">' +
+      '<div class="tl-row"><span class="tl-tag">' + x.ev.t + '</span>' +
+      '<b style="font-size:13.5px">' + x.ex.name + '</b></div>' +
+      '<div class="tl-date">' + fmtFull(x.ev.s) + (x.ev.e ? ' ~ ' + fmtFull(x.ev.e) : '') +
+      ' · 还有 ' + x.days + ' 天' + (x.ev.est ? '（预计）' : '') + '</div></div>';
+  });
+  $('#timeline').innerHTML = html;
+}
+
+/* ================= 证库 ================= */
+let curCat = '全部', curKw = '';
+const CATS = ['全部','施工','造价','安全','设计','咨询'];
+
+function catRender() {
+  let html = '';
+  CATS.forEach(function(c){
+    html += '<button class="' + (c===curCat?'on':'') + '" onclick="setCat(\'' + c + '\')">' + c + '</button>';
+  });
+  $('#catSeg').innerHTML = html;
+}
+function setCat(c) { curCat = c; catRender(); examListRender(); }
+
+function examListRender() {
+  const box = $('#examList');
+  const kw = curKw.trim();
+  const list = EXAMS.filter(function(ex){
+    const okCat = (curCat === '全部') || (ex.cat === curCat);
+    const okKw = !kw || ex.name.indexOf(kw) >= 0 || ex.short.indexOf(kw) >= 0 || ex.desc.indexOf(kw) >= 0;
+    return okCat && okKw;
+  });
+  if (!list.length) { box.innerHTML = '<div class="empty">没有找到相关考试</div>'; return; }
+  let html = '';
+  list.forEach(function(ex){
+    const ne = nextEvent(ex);
+    const days = ne ? ne.days : null;
+    const isF = (state.follow||[]).indexOf(ex.id) >= 0;
+    html += '<div class="card" style="padding:13px 14px;cursor:pointer" onclick="openExam(\'' + ex.id + '\')">' +
+      '<div style="display:flex;gap:12px;align-items:flex-start">' +
+      '<div class="li-dot">' + ex.short + '</div>' +
+      '<div style="flex:1;min-width:0">' +
+      '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
+      '<b style="font-size:15px">' + ex.name + '</b>' +
+      '<span class="chip blue">' + ex.cat + '</span>' +
+      (isF ? '<span class="chip green">已关注</span>' : '') + '</div>' +
+      '<div class="sub" style="margin-top:4px">' + ex.desc + '</div>' +
+      '<div class="sub" style="margin-top:6px">考期：' + (eventsOf(ex)[2] ? fmtFull(eventsOf(ex)[2].s) + (eventsOf(ex)[2].e ? ' ~ ' + fmtFull(eventsOf(ex)[2].e) : '') : '待定') + '（预计）</div>' +
+      '</div>' +
+      '<div style="text-align:right;flex:none">' +
+      '<div class="li-num ' + (days!==null&&days<=30?'warn':'') + '">' + (days===null?'—':(days===0?'进行中':days)) + '</div>' +
+      '<div class="sub">' + (days===null?'':(days===0?ne.ev.t:'天后'+ne.ev.t)) + '</div></div>' +
+      '</div></div>';
+  });
+  box.innerHTML = html;
+}
+
+/* ================= 详情弹层 ================= */
+function openExam(id) {
+  const ex = EXAMS.find(function(e){ return e.id===id; });
+  if (!ex) return;
+  const isF = (state.follow||[]).indexOf(id) >= 0;
+  let html = '<div class="grab"></div>';
+  html += '<h3>' + ex.name + '</h3>';
+  html += '<div style="margin:2px 0 12px"><span class="chip blue">' + ex.cat + '</span> <span class="chip">' + ex.tag + '</span> <span class="chip">' + ex.cycle + '</span></div>';
+  html += '<div class="note" style="margin-bottom:12px">' + ex.desc + '</div>';
+
+  html += '<div style="font-weight:700;font-size:14px;margin:14px 0 6px">📅 时间节点（' + CONFIG.year + ' 预计）</div>';
+  eventsOf(ex).forEach(function(ev){
+    const d = daysFromToday(ev.s);
+    html += '<div class="kv"><div class="k">' + ev.t + (ev.prov ? '·' + ev.prov : '') + '</div><div class="v">' +
+      fmtFull(ev.s) + (ev.e ? ' ~ ' + fmtFull(ev.e) : '') +
+      (ev.est ? ' <span class="chip orange" style="font-size:10.5px">预计</span>' : '') +
+      (d>=0 ? ' <span class="sub">（还有 '+d+' 天）</span>' : '') +
+      '</div></div>';
+  });
+
+  html += '<div style="font-weight:700;font-size:14px;margin:14px 0 6px">🎓 报考条件</div>';
+  html += '<div class="kv"><div class="k">专业要求</div><div class="v">' + ex.majorNote + '</div></div>';
+  html += '<div class="kv"><div class="k">学历/年限</div><div class="v">' + Object.keys(ex.yrs).map(function(k){
+    return k + ' ' + ex.yrs[k] + '年';
+  }).join('、') + (ex.otherAdd ? '（其他专业 +' + ex.otherAdd + '年）' : '') + '</div></div>';
+  if (ex.extra) html += '<div class="kv"><div class="k">补充</div><div class="v">' + ex.extra + '</div></div>';
+
+  html += '<div style="font-weight:700;font-size:14px;margin:14px 0 6px">📚 考试科目</div>';
+  html += '<div class="kv"><div class="k">科目</div><div class="v">' + ex.subjects.join('；') + '</div></div>';
+  html += '<div class="kv"><div class="k">合格</div><div class="v">' + ex.pass + '；成绩' + ex.cycle + '</div></div>';
+
+  html += '<div style="font-weight:700;font-size:14px;margin:14px 0 6px">💡 备考建议</div>';
+  html += '<div class="note">' + ex.tip + '</div>';
+
+  // 课程推荐
+  const ads = (CONFIG.ads && CONFIG.ads[id]) || [];
+  if (ads.length) {
+    html += '<div style="font-weight:700;font-size:14px;margin:16px 0 8px">📖 课程推荐 <span class="ad-tag">推广</span></div>';
+    ads.forEach(function(a){
+      const isPh = (!a.url || a.url === '#');
+      html += '<a class="course" href="' + (isPh ? 'javascript:void(0)' : a.url) + '" ' +
+        (isPh ? 'onclick="alert(\'课程推广位：请在代码 CONFIG.ads 中替换为你的推广链接\')" ' : 'target="_blank" rel="noopener" ') +
+        'style="text-decoration:none;color:inherit">' +
+        '<div class="cover">📘</div>' +
+        '<div class="ct"><div class="n">' + a.n + '</div><div class="p">' + a.d + ' · ' + a.p + '</div></div>' +
+        '<div class="go">查看</div></a>';
+    });
+    html += '<div class="note" style="margin-top:4px">课程链接为推广位示例，可在代码 CONFIG.ads 中替换为你的推广链接。</div>';
+  }
+
+  html += '<button class="btn" style="margin-top:16px" onclick="toggleFollow(\'' + id + '\');openExam(\'' + id + '\')">' +
+    (isF ? '已关注 · 点击取消' : '关注这场考试') + '</button>';
+  html += '<button class="btn ghost" style="margin-top:8px" onclick="closeSheet()">关闭</button>';
+
+  $('#sheet').innerHTML = html;
+  $('#mask').classList.add('show');
+}
+function closeSheet(){ $('#mask').classList.remove('show'); }
+function toggleFollow(id) {
+  let arr = state.follow || [];
+  const i = arr.indexOf(id);
+  if (i >= 0) arr.splice(i,1); else arr.push(id);
+  state.follow = arr; saveState();
+  heroRender(); followRender(); examListRender();
+}
+
+/* ================= 测算 ================= */
+function doCheck() {
+  const edu = $('#edu').value;
+  const major = $('#major').value;
+  const years = parseFloat($('#years').value) || 0;
+  state.edu = edu; state.major = major; state.years = years; saveState();
+
+  const box = $('#checkResult');
+  const rows = [];
+  EXAMS.forEach(function(ex){
+    const base = ex.yrs[edu];
+    if (base === undefined) return;
+    let need = base;
+    if (major === 'other') need += (ex.otherAdd || 0);
+    let status = 'ok', gap = 0;
+    if (years < need) { status = 'wait'; gap = need - years; }
+    rows.push({ex:ex, need:need, status:status, gap:gap});
+  });
+  rows.sort(function(a,b){
+    const r = {ok:0, wait:1};
+    return (r[a.status]-r[b.status]) || (a.gap-b.gap);
+  });
+
+  const okList = rows.filter(function(r){return r.status==='ok';});
+  const waitList = rows.filter(function(r){return r.status==='wait';});
+
+  let html = '<div class="card"><div class="card-title">测算结果 <span class="more">' + edu + ' · ' + (major==='related'?'本/相近专业':'其他专业') + ' · ' + years + '年</span></div>';
+  if (okList.length) {
+    html += '<div style="font-size:13px;font-weight:600;color:#059669;margin-bottom:8px">现在可以报考（' + okList.length + '）</div>';
+    okList.forEach(function(r){
+      html += '<div class="result ok" onclick="openExam(\'' + r.ex.id + '\')">' +
+        '<h4>' + r.ex.name + ' <span class="chip green">可报</span></h4>' +
+        '<p>要求满 ' + r.need + ' 年，你已 ' + years + ' 年' + (r.ex.extra ? ' · 有免考/特殊说明' : '') + '</p></div>';
+    });
+  }
+  if (waitList.length) {
+    html += '<div style="font-size:13px;font-weight:600;color:#B45309;margin:14px 0 8px">还差年限（' + waitList.length + '）</div>';
+    waitList.sort(function(a,b){return a.gap-b.gap;});
+    waitList.forEach(function(r){
+      html += '<div class="result wait" onclick="openExam(\'' + r.ex.id + '\')">' +
+        '<h4>' + r.ex.name + ' <span class="chip orange">差 ' + r.gap + ' 年</span></h4>' +
+        '<p>要求满 ' + r.need + ' 年，目前 ' + years + ' 年</p></div>';
+    });
+  }
+  if (!okList.length && !waitList.length) {
+    html += '<div class="empty">暂无可匹配的考试，请检查学历选择</div>';
+  }
+  html += '<div class="note" style="margin-top:12px">提示：学历、专业分类以当年报考公告为准；部分考试有免考条件（如注安免二科、咨询免二科），请点开详情核对。</div>';
+  html += '</div>';
+  box.innerHTML = html;
+}
+
+/* ================= 规划 ================= */
+let curTrack = 'sg';
+
+function trackRender() {
+  let html = '';
+  TRACKS.forEach(function(t){
+    html += '<button class="' + (t.id===curTrack?'on':'') + '" onclick="setTrack(\'' + t.id + '\')">' + t.name + '</button>';
+  });
+  $('#trackSeg').innerHTML = html;
+}
+function setTrack(id) { curTrack = id; trackRender(); planRender(); }
+
+function planRender() {
+  const t = TRACKS.find(function(x){return x.id===curTrack;});
+  if (!t) return;
+  let html = '<div class="note" style="margin-bottom:10px">' + t.desc + ' · ' + t.why + '</div>';
+  t.route.forEach(function(eid, i){
+    const ex = EXAMS.find(function(e){return e.id===eid;});
+    if (!ex) return;
+    html += '<div class="plan-step">' +
+      '<div class="plan-year">第' + (i+1) + '证</div>' +
+      '<div class="plan-body"><b>' + ex.name + ' <span class="chip blue" style="font-size:10.5px">' + ex.cat + '</span></b>' +
+      '<span>' + ex.desc + '</span></div></div>';
+  });
+  $('#planBody').innerHTML = html;
+
+  let yh = '';
+  const steps = [
+    {y:'第1年', t:'打基础', d:'先考门槛最低、与本职最相关的一张，建立信心和备考节奏。'},
+    {y:'第2年', t:'拿主力证', d:'集中攻最难的一门（如实务/案例），配合第一年的科目滚动。'},
+    {y:'第3年', t:'补商务/合规', d:'用咨询工程师或注安，把能力从“干活的”升级到“能决策、能担责的”。'}
+  ];
+  steps.forEach(function(s){
+    yh += '<div class="plan-step"><div class="plan-year">' + s.y + '</div>' +
+      '<div class="plan-body"><b>' + s.t + '</b><span>' + s.d + '</span></div></div>';
+  });
+  $('#planYears').innerHTML = yh;
+}
+
+/* ================= 我的 ================= */
+function meRender() {
+  const has = state.edu && state.years !== undefined;
+  let html = '';
+  if (has) {
+    html += '<div class="kv"><div class="k">学历</div><div class="v">' + state.edu + '</div></div>';
+    html += '<div class="kv"><div class="k">专业</div><div class="v">' + (state.major==='related'?'工程类/相近':'其他专业') + '</div></div>';
+    html += '<div class="kv"><div class="k">年限</div><div class="v">' + state.years + ' 年</div></div>';
+  } else {
+    html += '<div class="empty" style="padding:14px">还没有填写条件，去「测算」里填一下</div>';
+  }
+  const ids = state.follow || [];
+  html += '<div class="kv"><div class="k">已关注</div><div class="v">' + (ids.length ? ids.map(function(id){
+    const ex = EXAMS.find(function(e){return e.id===id;});
+    return ex ? ex.short : '';
+  }).join('、') : '无') + '</div></div>';
+  $('#meCond').innerHTML = html;
+  const dv = $('#dataVer');
+  if (dv) dv.textContent = state.dataUpdated ? ('数据版本：' + state.dataUpdated + '（来自 data/exams.json）\n') : '';
+}
+
+function toggleRemind() {
+  const el = $('#remindToggle');
+  el.classList.toggle('on');
+  state.remind = el.classList.contains('on');
+  saveState();
+}
+
+/* 导出 .ics */
+function exportICS() {
+  const ids = (state.follow && state.follow.length) ? state.follow : EXAMS.map(function(e){return e.id;});
+  const lines = [
+    'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//电力工程考证小秘书//CN','CALSCALE:GREGORIAN'
+  ];
+  ids.forEach(function(id){
+    const ex = EXAMS.find(function(e){return e.id===id;});
+    if (!ex) return;
+    (ex.events||[]).forEach(function(ev){
+      const ds = ev.s.replace(/-/g,'');
+      let de = ds, isAllDay = 'TRUE';
+      if (ev.e) {
+        const p = parseDate(ev.e); p.setDate(p.getDate()+1);
+        de = p.getFullYear() + ('0'+(p.getMonth()+1)).slice(-2) + ('0'+p.getDate()).slice(-2);
+      }
+      lines.push('BEGIN:VEVENT');
+      lines.push('UID:' + id + '-' + ev.t + '-' + ds + '@local');
+      lines.push('DTSTAMP:' + new Date().toISOString().replace(/[-:]/g,'').split('.')[0] + 'Z');
+      lines.push('DTSTART;VALUE=DATE:' + ds);
+      lines.push('DTEND;VALUE=DATE:' + de);
+      lines.push('SUMMARY:' + ex.name + ' · ' + ev.t + (ev.est ? '（预计）' : ''));
+      lines.push('DESCRIPTION:电力工程考证小秘书导出，请以官方公告为准');
+      lines.push('BEGIN:VALARM');
+      lines.push('TRIGGER:-P1D');
+      lines.push('ACTION:DISPLAY');
+      lines.push('DESCRIPTION:' + ex.name + ' ' + ev.t + ' 提醒');
+      lines.push('END:VALARM');
+      lines.push('END:VEVENT');
+    });
+  });
+  lines.push('END:VCALENDAR');
+  const text = lines.join('\r\n');
+  const blob = new Blob([text], {type:'text/calendar;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '工程考证日历.ics';
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 500);
+  alert('已生成 工程考证日历.ics，用手机日历打开即可导入提醒。');
+}
+
+/* ================= Tab 切换 ================= */
+const TAB_TITLE = {home:'电力工程考证小秘书', exams:'证书库', check:'报考测算', plan:'考证规划', me:'我的'};
+function goTab(name) {
+  $$('.page').forEach(function(p){ p.classList.remove('active'); });
+  $('#page-' + name).classList.add('active');
+  $$('.tab').forEach(function(t){ t.classList.toggle('on', t.dataset.tab === name); });
+  $('#topbar').textContent = TAB_TITLE[name] || CONFIG.siteName;
+  window.scrollTo(0,0);
+}
+$('#tabbar').addEventListener('click', function(e){
+  const btn = e.target.closest('.tab');
+  if (btn) goTab(btn.dataset.tab);
+});
+
+/* ================= 初始化 ================= */
+initProvinceSelect();
+catRender(); examListRender();
+trackRender(); planRender();
+heroRender(); followRender(); timelineRender(); meRender();
+
+$('#searchBox').addEventListener('input', function(e){ curKw = e.target.value; examListRender(); });
+
+// 回填上次条件
+if (state.edu) $('#edu').value = state.edu;
+if (state.major) $('#major').value = state.major;
+if (state.years !== undefined) $('#years').value = state.years;
+if (state.remind === false) $('#remindToggle').classList.remove('on');
+
+// 有条件的直接展示测算结果
+if (state.edu && state.years !== undefined) doCheck();
+
+/* ================= 省份选择 ================= */
+function initProvinceSelect() {
+  const sel = document.getElementById('provSelect');
+  if (!sel) return;
+  let h = '<option value="">不设置（显示全国参考）</option>';
+  PROVINCES.forEach(function(p){ h += '<option value="' + p + '">' + p + '</option>'; });
+  sel.innerHTML = h;
+  if (state.province) sel.value = state.province;
+}
+function setProvince(v) {
+  state.province = v || '';
+  saveState();
+  renderAll();
+  if (typeof toast === 'function') toast(v ? ('报名时间已切换到 ' + v) : '已切换为全国参考');
+}
+
+/* ================= 官网公告 ================= */
+(function loadNotices(){
+  if (typeof fetch !== 'function') return;
+  fetch('data/notices.json', {cache:'no-store'}).then(function(r){
+    if (!r.ok) throw new Error('no notices');
+    return r.json();
+  }).then(function(j){
+    if (!j || !j.items || !j.items.length) return;
+    const items = j.items.slice(0, 8);
+    let h = '';
+    items.forEach(function(it){
+      h += '<a href="' + esc(it.url) + '" target="_blank" rel="noopener" style="display:flex;gap:8px;padding:8px 0;border-bottom:1px solid #F1F3F5;text-decoration:none;color:inherit">' +
+        '<div style="flex:1;font-size:13px;line-height:1.45">' + esc(it.title) + '</div>' +
+        '<div class="sub" style="flex:none;padding-top:1px">' + (it.date || '').slice(5) + '</div></a>';
+    });
+    $('#noticeList').innerHTML = h;
+    $('#noticeMeta').textContent = '更新 ' + (j.updated || '').slice(0, 10);
+    $('#noticeCard').style.display = 'block';
+  }).catch(function(){ /* 忽略 */ });
+})();
+
+/* ================= 从 data/exams.json 热加载（部署后生效） ================= */
+function renderAll() {
+  const ps = document.getElementById('provSelect'); if (ps) ps.value = state.province || '';
+  catRender(); examListRender();
+  trackRender(); planRender();
+  heroRender(); followRender(); timelineRender(); meRender();
+  if (state.edu && state.years !== undefined) doCheck();
+}
+
+(function loadExternal() {
+  if (typeof fetch !== 'function') return;
+  fetch('data/exams.json', {cache:'no-store'}).then(function(r){
+    if (!r.ok) throw new Error('no file');
+    return r.json();
+  }).then(function(j){
+    if (j.meta && j.meta.year) CONFIG.year = j.meta.year;
+    if (j.config && j.config.ads) Object.assign(CONFIG.ads, j.config.ads);
+    if (Array.isArray(j.exams) && j.exams.length) {
+      EXAMS.length = 0;
+      j.exams.forEach(function(e){ EXAMS.push(e); });
+    }
+    if (Array.isArray(j.tracks) && j.tracks.length) {
+      TRACKS.length = 0;
+      j.tracks.forEach(function(t){ TRACKS.push(t); });
+    }
+    state.dataUpdated = (j.meta && j.meta.updated) || '';
+    saveState();
+    renderAll();
+  }).catch(function(){ /* file:// 直接打开时走内置数据，忽略 */ });
+})();
+</script>
+</body>
+</html>

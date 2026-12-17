@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>考证助手 · 数据后台</title>
+<style>
+:root{--primary:#2563EB;--bg:#F3F5F9;--card:#fff;--text:#111827;--sub:#6B7280;--line:#E5E7EB;--orange:#F59E0B;--green:#10B981;--red:#EF4444}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;font-size:14px;line-height:1.5}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:18px;margin:0 0 4px}
+.sub{color:var(--sub);font-size:12.5px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(16,24,40,.06)}
+.card h3{margin:0 0 10px;font-size:14px;font-weight:700}
+.seg{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.seg button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
+.seg button.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:12px;color:var(--sub);margin-bottom:4px}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13.5px;background:#fff;color:var(--text);outline:none;font-family:inherit}
+input:focus,textarea:focus{border-color:var(--primary)}
+textarea{resize:vertical;min-height:56px}
+.row-ev{display:grid;grid-template-columns:80px 1fr 1fr;gap:8px;align-items:center;margin-bottom:8px}
+.row-ev input[type=text]{font-weight:600}
+.btn{border:none;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:600;cursor:pointer;width:100%}
+.btn.primary{background:var(--primary);color:#fff}
+.btn.ghost{background:#fff;color:var(--primary);border:1px solid var(--primary)}
+.btn.small{width:auto;padding:8px 12px;font-size:13px}
+.btns{display:flex;gap:10px;margin-top:6px}
+.bar{position:sticky;bottom:0;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-top:1px solid var(--line);
+  padding:10px 16px;display:flex;justify-content:center;gap:10px;margin-top:12px}
+.bar .inner{width:100%;max-width:760px;display:flex;gap:10px}
+.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;
+  border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:99}
+.toast.show{opacity:1}
+.hint{background:#EFF6FF;color:#1E40AF;border-radius:10px;padding:10px 12px;font-size:12.5px;margin-bottom:12px}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;background:#F3F4F6;color:#4B5563}
+.tag.red{background:#FEF2F2;color:#DC2626}
+.tag.green{background:#ECFDF5;color:#059669}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>电力工程考证小秘书 · 数据后台</h1>
+  <div class="sub">改完点导出，把生成的 exams.json 覆盖到 data/ 目录即可，无需改代码。</div>
+
+  <div id="loadBox" class="card" style="text-align:center">
+    <div style="margin-bottom:10px">正在读取 data/exams.json …</div>
+    <div class="sub" style="margin-bottom:10px">如果打不开（比如直接双击打开了本地文件），请手动选择JSON文件</div>
+    <input type="file" id="fileInput" accept=".json" style="max-width:280px;margin:0 auto">
+  </div>
+
+  <div id="editor" style="display:none">
+    <div class="card">
+      <div class="grid2">
+        <div class="field"><label>考季年份</label><input id="mYear" type="number"></div>
+        <div class="field"><label>数据更新时间</label><input id="mUpdated" type="date"></div>
+      </div>
+      <div class="field"><label>数据说明</label><input id="mNote" type="text"></div>
+    </div>
+
+    <div class="card">
+      <h3>选择考试</h3>
+      <div class="seg" id="examSeg"></div>
+    </div>
+
+    <div class="card" id="formBox"></div>
+
+    <div class="card" id="provBox"></div>
+
+    <div class="card">
+      <h3>推广位（课程链接）</h3>
+      <div id="adBox"></div>
+      <button class="btn ghost small" style="margin-top:8px" onclick="addAd()">+ 新增一个推广位</button>
+    </div>
+  </div>
+</div>
+
+<div class="bar" id="bar" style="display:none">
+  <div class="inner">
+    <button class="btn ghost" onclick="download('data')">下载原始JSON</button>
+    <button class="btn primary" onclick="download('exams')">导出 exams.json</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+let DATA = null;   // {meta, config, exams, tracks}
+let curIdx = 0;
+
+const $ = s => document.querySelector(s);
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1800); }
+
+/* 尝试自动加载 */
+fetch('data/exams.json', {cache:'no-store'}).then(r=>{
+  if(!r.ok) throw new Error('x');
+  return r.json();
+}).then(j=>{ DATA=j; start(); }).catch(()=>{
+  $('#loadBox').querySelector('div').textContent = '没有自动读到数据，请选择 exams.json';
+});
+
+$('#fileInput').addEventListener('change', e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const fr=new FileReader();
+  fr.onload=()=>{ try{ DATA=JSON.parse(fr.result); start(); }catch(err){ alert('JSON 格式有误：'+err.message); } };
+  fr.readAsText(f,'utf-8');
+});
+
+function start(){
+  if(!DATA.meta) DATA.meta={};
+  if(!DATA.config) DATA.config={ads:{}};
+  if(!DATA.config.ads) DATA.config.ads={};
+  if(!DATA.exams) DATA.exams=[];
+  if(!DATA.tracks) DATA.tracks=[];
+  $('#loadBox').style.display='none';
+  $('#editor').style.display='block';
+  $('#bar').style.display='flex';
+  $('#mYear').value = DATA.meta.year || 2027;
+  $('#mUpdated').value = DATA.meta.updated || '';
+  $('#mNote').value = DATA.meta.note || '';
+  $('#mYear').addEventListener('input', ()=>{ DATA.meta.year=+$('#mYear').value||2027; });
+  $('#mUpdated').addEventListener('input', ()=>{ DATA.meta.updated=$('#mUpdated').value; });
+  $('#mNote').addEventListener('input', ()=>{ DATA.meta.note=$('#mNote').value; });
+  renderSeg(); renderForm(); renderProv(); renderAds();
+}
+
+function renderSeg(){
+  let h='';
+  DATA.exams.forEach((ex,i)=>{
+    h+='<button class="'+ (i===curIdx?'on':'') +'" onclick="pick('+i+')">'+ex.short+'</button>';
+  });
+  $('#examSeg').innerHTML=h;
+}
+function pick(i){ curIdx=i; renderSeg(); renderForm(); renderProv(); renderAds(); }
+
+function renderForm(){
+  const ex = DATA.exams[curIdx];
+  if(!ex) return;
+  const esc = s => String(s==null?'':s).replace(/"/g,'&quot;');
+
+  let h = '<h3>'+ex.name+' <span class="tag">'+ex.id+'</span></h3>';
+  h += '<div class="grid2">'+
+    '<div class="field"><label>名称</label><input data-k="name" value="'+esc(ex.name)+'"></div>'+
+    '<div class="field"><label>简称（列表图标）</label><input data-k="short" value="'+esc(ex.short)+'" maxlength="4"></div>'+
+    '</div>';
+  h += '<div class="grid2">'+
+    '<div class="field"><label>分类（施工/造价/安全/设计/咨询）</label><input data-k="cat" value="'+esc(ex.cat)+'"></div>'+
+    '<div class="field"><label>证书类型</label><input data-k="tag" value="'+esc(ex.tag)+'"></div>'+
+    '</div>';
+  h += '<div class="field"><label>一句话简介</label><input data-k="desc" value="'+esc(ex.desc)+'"></div>';
+
+  h += '<h3 style="margin-top:14px">时间节点</h3>';
+  (ex.events||[]).forEach((ev,i)=>{
+    h += '<div class="row-ev">'+
+      '<input type="text" data-ev="'+i+'" data-f="t" value="'+esc(ev.t)+'">'+
+      '<input type="date" data-ev="'+i+'" data-f="s" value="'+esc(ev.s)+'">'+
+      '<input type="date" data-ev="'+i+'" data-f="e" value="'+esc(ev.e||'')+'">'+
+      '</div>';
+  });
+  h += '<div class="sub">第一行是节点名（报名/准考证/考试/成绩），后两列是开始、结束日期；结束日期可留空。</div>';
+
+  h += '<h3 style="margin-top:14px">报考年限（年）</h3><div class="grid4">';
+  ['大专','本科','硕士','博士'].forEach(k=>{
+    h += '<div class="field"><label>'+k+'</label><input type="number" data-yrs="'+k+'" value="'+esc(ex.yrs&&ex.yrs[k])+'"></div>';
+  });
+  h += '</div>';
+  h += '<div class="grid2">'+
+    '<div class="field"><label>其他专业需增加年限</label><input type="number" data-k="otherAdd" value="'+esc(ex.otherAdd||0)+'"></div>'+
+    '<div class="field"><label>成绩滚动（如：2年滚动）</label><input data-k="cycle" value="'+esc(ex.cycle)+'"></div>'+
+    '</div>';
+  h += '<div class="field"><label>专业要求</label><input data-k="majorNote" value="'+esc(ex.majorNote)+'"></div>';
+  h += '<div class="field"><label>补充说明 / 免考政策</label><textarea data-k="extra">'+esc(ex.extra)+'</textarea></div>';
+  h += '<div class="field"><label>备考建议</label><textarea data-k="tip">'+esc(ex.tip)+'</textarea></div>';
+
+  $('#formBox').innerHTML = h;
+  bindForm();
+}
+
+function bindForm(){
+  const ex = DATA.exams[curIdx];
+  document.querySelectorAll('#formBox [data-k]').forEach(el=>{
+    el.addEventListener('input', ()=>{
+      const k = el.dataset.k;
+      if (k==='otherAdd') ex[k] = +el.value || 0;
+      else ex[k] = el.value;
+    });
+  });
+  document.querySelectorAll('#formBox [data-yrs]').forEach(el=>{
+    el.addEventListener('input', ()=>{
+      ex.yrs = ex.yrs || {};
+      ex.yrs[el.dataset.yrs] = +el.value || 0;
+    });
+  });
+  document.querySelectorAll('#formBox [data-ev]').forEach(el=>{
+    el.addEventListener('input', ()=>{
+      const i = +el.dataset.ev, f = el.dataset.f;
+      if (f==='s' || f==='e') {
+        if (f==='e' && !el.value) { delete ex.events[i].e; } else ex.events[i][f] = el.value;
+      } else {
+        ex.events[i][f] = el.value;
+      }
+    });
+  });
+}
+
+function renderProv(){
+  const ex = DATA.exams[curIdx];
+  ex.provinceReg = ex.provinceReg || {};
+  const keys = Object.keys(ex.provinceReg);
+  let h = '<h3>省级报名窗口（可选）</h3>';
+  h += '<div class="sub" style="margin-bottom:8px">未填的省份会显示全国参考时间。留空书名号里填省名。</div>';
+  if(!keys.length) h += '<div class="sub" style="margin-bottom:8px">该考试暂无省级数据。</div>';
+  keys.forEach(function(k){
+    const r = ex.provinceReg[k];
+    h += '<div class="row-ev" style="grid-template-columns:64px 1fr 1fr 44px">'+
+      '<div style="font-size:13px;font-weight:600">'+k+'</div>'+
+      '<input type="date" data-prov="'+k+'" data-f="s" value="'+(r.s||'')+'">'+
+      '<input type="date" data-prov="'+k+'" data-f="e" value="'+(r.e||'')+'">'+
+      '<button class="btn ghost small" style="padding:6px 0" onclick="delProv(\''+k+'\')">删</button>'+
+      '</div>';
+  });
+  h += '<div style="display:flex;gap:8px;margin-top:8px">'+
+    '<input id="provName" placeholder="省名，如：广东" style="flex:1">'+
+    '<button class="btn ghost small" onclick="addProv()">+ 新增</button></div>';
+  $('#provBox').innerHTML = h;
+  document.querySelectorAll('#provBox [data-prov]').forEach(function(el){
+    el.addEventListener('input', function(){
+      const k = el.dataset.prov, f = el.dataset.f;
+      ex.provinceReg[k][f] = el.value;
+    });
+  });
+}
+
+function addProv(){
+  const name = ($('#provName').value || '').trim();
+  if(!name){ toast('请输入省名'); return; }
+  const ex = DATA.exams[curIdx];
+  if(ex.provinceReg[name]){ toast('该省已存在'); return; }
+  ex.provinceReg[name] = {s:'', e:''};
+  renderProv(); toast('已新增 '+name);
+}
+
+function delProv(name){
+  const ex = DATA.exams[curIdx];
+  delete ex.provinceReg[name];
+  renderProv(); toast('已删除 '+name);
+}
+
+function renderAds(){
+  const ex = DATA.exams[curIdx];
+  const ads = DATA.config.ads[ex.id] || [];
+  let h='';
+  if(!ads.length) h += '<div class="sub">该考试暂无推广位</div>';
+  ads.forEach(function(a,i){
+    h += '<div style="border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px">'+
+      '<div class="field"><label>课程名</label><input data-ad="'+i+'" data-f="n" value="'+(a.n||'').replace(/"/g,'&quot;')+'"></div>'+
+      '<div class="grid2">'+
+        '<div class="field"><label>价格文案</label><input data-ad="'+i+'" data-f="p" value="'+(a.p||'').replace(/"/g,'&quot;')+'"></div>'+
+        '<div class="field"><label>副标题</label><input data-ad="'+i+'" data-f="d" value="'+(a.d||'').replace(/"/g,'&quot;')+'"></div>'+
+      '</div>'+
+      '<div class="field"><label>跳转链接（推广链接）</label><input data-ad="'+i+'" data-f="url" value="'+(a.url||'').replace(/"/g,'&quot;')+'"></div>'+
+      '</div>';
+  });
+  $('#adBox').innerHTML = h;
+  document.querySelectorAll('#adBox [data-ad]').forEach(el=>{
+    el.addEventListener('input', ()=>{
+      const i=+el.dataset.ad, f=el.dataset.f;
+      DATA.config.ads[ex.id][i][f]=el.value;
+    });
+  });
+}
+
+function addAd(){
+  const ex = DATA.exams[curIdx];
+  DATA.config.ads[ex.id] = DATA.config.ads[ex.id] || [];
+  DATA.config.ads[ex.id].push({n:'新课程', p:'¥', d:'', url:'#'});
+  renderAds();
+  toast('已新增，记得填链接');
+}
+
+function download(kind){
+  const out = kind==='data' ? DATA : {meta:DATA.meta, config:DATA.config, exams:DATA.exams, tracks:DATA.tracks};
+  const text = JSON.stringify(out, null, 2);
+  const blob = new Blob([text], {type:'application/json;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'exams.json';
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 500);
+  toast('已导出，替换 data/exams.json');
+}
+</script>
+</body>
+</html>
